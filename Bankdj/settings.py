@@ -63,12 +63,12 @@ WSGI_APPLICATION = 'Bankdj.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'bankdb',
+        'NAME': 'postgres',
         'USER': 'bankuser',
-        'PASSWORD': 'StrongPassword123!',
-        'HOST': 'localhost',
+        'PASSWORD': 'Samy2026',  
+        'HOST': '127.0.0.1',
         'PORT': '5432',
-    }
+    } 
 }
 
 # JWT authentication settings

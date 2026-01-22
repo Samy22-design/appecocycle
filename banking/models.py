@@ -1,6 +1,8 @@
+from rest_framework import generics
 from django.db import models                     # Django ORM base
 from decimal import Decimal                      # Precise decimal calculations
-
+from django.db import transaction
+from django.core.exceptions import ValidationError
 # ----------------------------------
 # Bank Account model (Debtor account)
 # ----------------------------------
@@ -26,6 +28,16 @@ class Account(models.Model):
 
     def __str__(self):
         return f"{self.iban} - {self.account_holder}"     # Human-readable display
+    def transfer(self, target_account, amount):
+        if self.balance < amount:
+            raise ValidationError("Solde insuffisant pour ce virement.")
+    
+        with transaction.atomic():
+            self.balance -= amount
+            target_account.balance += amount
+            self.save()
+            target_account.save()
+        # Optionnel : Créer un objet Transaction ici pour l'historique    
 
 
 # ----------------------------------
@@ -59,6 +71,25 @@ class LedgerEntry(models.Model):
 
     def __str__(self):
         return f"{self.transaction_number} | D:{self.debit} C:{self.credit}"
+        with transaction.atomic():
+            # 1. Mise à jour des soldes
+            self.balance -= amount
+            target_account.balance += amount
+            self.save()
+            target_account.save()
+
+            # 2. Création du reçu dans le Grand Livre (Ledger)
+            from .models import LedgerEntry # Import local pour éviter les imports circulaires
+            LedgerEntry.objects.create(
+                account=self,
+                amount=-amount, # Négatif car l'argent sort
+                description=f"Virement vers {target_account.iban}"
+            )
+            LedgerEntry.objects.create(
+                account=target_account,
+                amount=amount, # Positif car l'argent entre
+                description=f"Virement reçu de {self.iban}"
+            )
 
 
 # ----------------------------------

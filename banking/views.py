@@ -1,6 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from .models import Account, Transaction, LedgerEntry
 from django.db import transaction
@@ -8,6 +9,16 @@ from decimal import Decimal
 import uuid
 from datetime import datetime
 
+
+class AccountListAPI(generics.ListCreateAPIView):
+    serializer_class = AccountSerializer
+    permission_classes = [IsAuthenticated] # Sécurité : il faut être connecté
+
+    def get_queryset(self):
+        # On récupère l'utilisateur actuellement connecté
+        user = self.request.user
+        # On filtre les comptes pour ne retourner que les siens
+        return Account.objects.filter(account_holder=user)
 # -----------------------------
 # 1. Verify Account API (ISO 20022) 
 # -----------------------------
